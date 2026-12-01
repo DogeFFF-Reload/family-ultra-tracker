@@ -1,0 +1,32 @@
+---
+name: family-ultra
+description: >-
+  Family Ultra quota tracker for this device. Load when the user asks about
+  their own or the family's Antigravity usage in natural language, e.g.
+  "我这周用了多少", "同步一下用量", "家庭额度面板", "额度插件正常吗",
+  "Show my usage", "sync my usage". Runs one local command; never calls a model.
+---
+
+# Family Ultra tracker
+
+This device counts its own Antigravity token usage (per model) and syncs it in
+the background to the family's Google Sheets dashboard. The dashboard, not this
+device, decides how much of the shared quota pool each person used.
+
+Run commands exactly as written (the interpreter path was filled in at install):
+
+| User wants | Command |
+|---|---|
+| Their usage on this device since install | `{{RUN}} status` |
+| Sync right now | `{{RUN}} sync` |
+| Check the plugin works | `{{RUN}} doctor` |
+| Official pool quota (needs `agy`) | `{{RUN}} quota` |
+
+How to answer:
+
+- Show the command's JSON result as a short table (model, input, output, cache
+  read, calls). Do not invent numbers the command did not print.
+- For the family-wide split, tell the user to open the family dashboard sheet;
+  this device only knows its own usage.
+- If `doctor` shows a failing check, quote its `detail` text and the fix it
+  suggests. The key is stored in the OS keychain; never print or ask for it.

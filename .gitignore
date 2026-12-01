@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+# secrets and per-owner state: never commit
+member-invites/
+.owner/
+.clasp.json
+.clasprc.json
+apps-script/Config.gs

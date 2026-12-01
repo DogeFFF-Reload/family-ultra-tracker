@@ -1,0 +1,15 @@
+{
+  "name": "family-ultra-tracker",
+  "displayName": "Family Ultra Tracker / 家庭额度面板",
+  "version": "0.1.0",
+  "description": "Counts this device's Antigravity token usage per model and syncs it in the background to the family's Google Sheets dashboard, which splits the shared Ultra quota pool per member. Zero extra model calls. / 统计本机 Antigravity 各模型用量，后台同步到家庭 Google 表格面板，按人拆分共享额度池，不额外消耗模型额度。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "看下我这周用了多少 / Show my usage this cycle",
+    "立即同步一下用量 / Sync my usage now",
+    "检查一下额度插件是否正常 / Check the tracker is working"
+  ],
+  "category": "Productivity",
+  "keywords": ["family", "quota", "usage", "tokens", "google-sheets", "ultra"],
+  "license": "MIT"
+}

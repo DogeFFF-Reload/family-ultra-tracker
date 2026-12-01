@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家庭额度面板示意</title>
+<style>
+:root{--text-primary:#1f1f1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-warning:#854f0b;--text-danger:#a32d2d;--bg:#ffffff;--bg-neutral:#f1efe8;--border:#e3e1d9;--border-stronger:#888780;--fill-warning:#ef9f27}
+@media (prefers-color-scheme: dark){:root{--text-primary:#f1efe8;--text-secondary:#b4b2a9;--text-muted:#888780;--text-warning:#fac775;--text-danger:#f09595;--bg:#1c1c1b;--bg-neutral:#2c2c2a;--border:#3a3a38;--border-stronger:#888780;--fill-warning:#ba7517}}
+body{margin:0;background:var(--bg);color:var(--text-primary);font-family:system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}
+.sub{font-size:13px;color:var(--text-muted);margin:0 0 20px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 20px}
+.m{background:var(--bg-neutral);border-radius:8px;padding:14px 16px}
+.ml{font-size:13px;color:var(--text-secondary);margin:0}
+.mv{font-size:22px;font-weight:500;margin:2px 0 0}
+.ms{font-size:12px;color:var(--text-muted);margin:0}
+.row{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1fr) 84px;gap:14px;align-items:center;padding:10px 0;border-top:.5px solid var(--border);font-size:13px}
+.trk{position:relative;height:8px;background:var(--bg-neutral);border-radius:4px;margin-top:4px}
+.fil{height:8px;border-radius:4px}
+.fair{position:absolute;top:-3px;height:14px;border-left:1px dashed var(--border-stronger)}
+.n{font-size:15px;font-weight:500;margin-top:4px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--bg-neutral);color:var(--text-secondary);margin-left:8px;vertical-align:2px}
+@media (max-width:520px){.row{grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);}.row>div:last-child{grid-column:1/-1;text-align:left!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>家庭 Ultra 额度面板<span class="badge">已校准 · Opus ≈ 4.8× Sonnet</span></h1>
+<p class="sub">设计参照（示例数据）。顶部卡片为官方数据；每人数值为按加权 Token 占比折算的估算。</p>
+<div class="g4">
+  <div class="m"><p class="ml">Claude/GPT 周额度</p><p class="mv" style="color:var(--text-warning)">全车已用 85%</p><p class="ms">3天2小时后重置 · 5h 已用 40%</p></div>
+  <div class="m"><p class="ml">Gemini 周额度</p><p class="mv">全车已用 62%</p><p class="ms">3天1小时后重置 · 5h 已用 30%</p></div>
+</div>
+<div class="row" style="border-top:none;color:var(--text-secondary);font-size:12px;padding-top:0">
+  <div>成员</div><div>Claude/GPT 周额度</div><div>Gemini 周额度</div><div style="text-align:right">最近同步</div>
+</div>
+<div id="rows"></div>
+<p style="font-size:12px;color:var(--text-muted);margin:12px 0 0">每人数值 ≈ 估算（官方只给全车总量）。虚线 = 公平份额 16.7%，超过标黄；最近同步超过 24 小时标红。</p>
+</main>
+<script>
+const d=[["你（车主）",18,22,"5 分钟前",0],["张三",31,12,"12 分钟前",0],["李四",9,25,"1 小时前",0],["王五",26,8,"3 分钟前",0],["赵六",12,18,"2 小时前",0],["钱七",4,15,"31 小时前",1]];
+const f=100/6,sc=3;
+function bar(s,w,col){const v=s*w/100,over=v>f;return `<div class="n" style="${over?'color:var(--text-warning)':''}">≈ ${v.toFixed(1)}%</div><div class="trk"><div class="fil" style="width:${Math.min(v*sc,100)}%;background:${over?'var(--fill-warning)':col}"></div><div class="fair" style="left:${f*sc}%"></div></div>`}
+document.getElementById('rows').innerHTML=d.map(r=>`<div class="row"><div style="font-weight:500">${r[0]}</div><div>${bar(r[1],85,'#7F77DD')}</div><div>${bar(r[2],62,'#1D9E75')}</div><div style="text-align:right;color:${r[4]?'var(--text-danger)':'var(--text-secondary)'}">${r[4]?'⚠ ':''}${r[3]}</div></div>`).join('');
+</script>
+</body>
+</html>
