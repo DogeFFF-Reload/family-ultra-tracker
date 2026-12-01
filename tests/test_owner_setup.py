@@ -197,5 +197,29 @@ class OwnerSetupTests(unittest.TestCase):
         self.assertIn("--script-id", r.stdout)
 
 
+class ScopeTests(unittest.TestCase):
+    def test_missing_scopes(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import owner_setup
+        full = ("https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments "
+                "https://www.googleapis.com/auth/drive.file openid")
+        self.assertEqual(owner_setup.missing_scopes(full), [])
+        self.assertEqual(owner_setup.missing_scopes("openid email https://www.googleapis.com/auth/userinfo.email"),
+                         ["script.projects", "script.deployments"])
+
+    def test_granted_scopes_reads_saved_token(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import owner_setup
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="fut-rc-"))
+        try:
+            rc = tmp / ".clasprc.json"
+            rc.write_text(json.dumps({"tokens": {"default": {"access_token": "x", "scope": "a/script.projects"}}}))
+            self.assertEqual(owner_setup.granted_scopes(rc), "a/script.projects")
+            rc.write_text("not json")
+            self.assertIsNone(owner_setup.granted_scopes(rc))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()

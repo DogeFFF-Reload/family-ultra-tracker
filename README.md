@@ -6,6 +6,8 @@
 - 装了官方 CLI `agy` 的电脑还会顺便读一次全车的官方额度（家庭组共用一个池，谁读都一样），所以不依赖车主电脑开着。
 - 车主的 Google 表格（Apps Script）负责接收数据、协调谁来读官方额度、自动校准各模型的权重，并画出面板。
 - 设计和取舍见 [docs/PLAN.md](docs/PLAN.md)，面板示意图见 [docs/dashboard-mockup.html](docs/dashboard-mockup.html)。
+- **每个家庭用自己的表格和接口**：车主在自己的 Google 账号里部署一份，数据只在你家的表格里，和别的家庭、和本仓库作者都互不相通。
+- 遇到问题或有建议，请到 [GitHub Issues](https://github.com/DogeFFF-Reload/family-ultra-tracker/issues) 提（**不要贴安装消息或邀请码**，它们等于密钥）。
 
 ## 日常使用（装好之后）
 
@@ -57,7 +59,7 @@ tests/             Python 测试 + Apps Script 逻辑和整体流程的 Node 测
 
 脚本会一步步带你做完，中间只需要在浏览器里点三次：
 
-1. **登录 Google**：浏览器打开 clasp 的登录页，用车主账号登录并允许。
+1. **登录 Google**：浏览器打开 clasp 的登录页，用车主账号登录。授权页上**点“全选”（或把每一项都勾上）再继续**。少勾一项，后面推送代码会失败；脚本登录后会检查，没勾全会提示你重新登录。
 2. **打开 Apps Script API 开关**（只有第一次）：脚本会打开 [script.google.com/home/usersettings](https://script.google.com/home/usersettings)，把开关切到“开”，回终端按回车。
 3. **授权表格脚本**：浏览器打开接口地址，点“查看权限”→ 选车主账号 →（如果提示“Google 尚未验证此应用”）“高级”→“转至……”→“允许”。这是你自己的脚本，只在你自己的账号里运行。
 

@@ -25,6 +25,8 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 import webbrowser
 from typing import Any, Dict, List, Optional
 
@@ -134,12 +136,53 @@ def clasp_retry_api(args: List[str], cwd: pathlib.Path) -> str:
     raise AssertionError("unreachable")
 
 
+REQUIRED_SCOPES = ("script.projects", "script.deployments")
+
+
+def missing_scopes(granted: str) -> List[str]:
+    """Google lets people untick permissions on the consent page; clasp then fails much later."""
+    have = {s.rsplit("/", 1)[-1] for s in granted.split()}
+    return [s for s in REQUIRED_SCOPES if s not in have]
+
+
+def granted_scopes(rc: pathlib.Path) -> Optional[str]:
+    """Scopes of the saved clasp token, or None if that cannot be checked (expired token, offline)."""
+    def find(obj):
+        if isinstance(obj, dict):
+            if obj.get("access_token"):
+                return obj
+            for v in obj.values():
+                hit = find(v)
+                if hit:
+                    return hit
+        return None
+    try:
+        tok = find(json.loads(rc.read_text(encoding="utf-8"))) or {}
+        if tok.get("scope"):
+            return tok["scope"]
+        url = "https://oauth2.googleapis.com/tokeninfo?access_token=" + urllib.parse.quote(tok["access_token"])
+        with urllib.request.urlopen(url, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8")).get("scope", "")
+    except Exception:  # noqa: BLE001 - best effort only
+        return None
+
+
 def ensure_login(cwd: pathlib.Path) -> None:
     rc = pathlib.Path.home() / ".clasprc.json"
-    if rc.is_file() or os.environ.get("FUT_OWNER_SKIP_LOGIN"):
+    if os.environ.get("FUT_OWNER_SKIP_LOGIN"):
         return
-    say("第 1 步：登录 Google（浏览器会打开，用车主的 Google 账号登录并允许）。")
-    clasp(["login"], cwd, interactive=True)
+    for attempt in range(3):
+        if not rc.is_file():
+            say("第 1 步：登录 Google（浏览器会打开）。用车主的 Google 账号登录，")
+            say("  授权页上点“全选”（或把每一项都勾上）再继续，少勾一项后面就推送不了。")
+            clasp(["login"], cwd, interactive=True)
+        scopes = granted_scopes(rc)
+        missing = missing_scopes(scopes) if scopes is not None else []
+        if not missing:
+            return
+        say(f"\n登录时有权限没勾上（缺少：{', '.join(missing)}），需要重新登录一次，这次请点“全选”。")
+        clasp(["logout"], cwd)
+    raise ClaspError("登录权限还是不全：请重新运行，在授权页点“全选”。")
 
 
 # ---------------------------------------------------------------- staging
