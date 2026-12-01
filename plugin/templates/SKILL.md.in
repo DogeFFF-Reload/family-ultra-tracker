@@ -28,6 +28,9 @@ How to answer:
 - `family` already prints a Markdown summary and table: show it as is, then
   add at most one sentence (for example who is over the fair share). The
   numbers are estimates from the family sheet; do not recompute them.
+- Its last line links to other Google quotas (Gemini App / Deep Research,
+  NotebookLM, Colab, AI credits). Those are per person and this plugin cannot
+  read them: keep the links, never make up numbers for them.
 - For `status`, show the JSON result as a short table (model, input, output,
   cache read, calls). Do not invent numbers the command did not print.
 - If `doctor` shows a failing check, quote its `detail` text and the fix it

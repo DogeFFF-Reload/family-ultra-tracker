@@ -218,6 +218,14 @@ function FUT_readingConflicts(readings, tol) {
   return out;
 }
 
+/** Per-person Google quotas outside the shared Antigravity pool; shown as links only. */
+var FUT_OTHER_QUOTA_LINKS = [
+  { label: 'Gemini / Deep Research', url: 'https://gemini.google.com' },
+  { label: 'NotebookLM', url: 'https://notebooklm.google.com' },
+  { label: 'Colab', url: 'https://colab.research.google.com' },
+  { label: 'AI credits / 套餐', url: 'https://one.google.com' }
+];
+
 /**
  * Compact family view stored after each panel render and served to the plugin
  * (status line, "全家用了多少"). Numbers only, rounded; no keys, devices or details.
@@ -419,7 +427,7 @@ if (typeof module !== 'undefined') {
     FUT_nnls: FUT_nnls, FUT_usageIndex: FUT_usageIndex, FUT_buildSamples: FUT_buildSamples,
     FUT_fitGroup: FUT_fitGroup, FUT_ratioLabel: FUT_ratioLabel, FUT_cycleStart: FUT_cycleStart,
     FUT_splitGroup: FUT_splitGroup, FUT_formatAgo: FUT_formatAgo, FUT_formatIn: FUT_formatIn,
-    FUT_formatTokens: FUT_formatTokens, FUT_dueAlerts: FUT_dueAlerts, FUT_readingConflicts: FUT_readingConflicts, FUT_summarizePanel: FUT_summarizePanel,
+    FUT_formatTokens: FUT_formatTokens, FUT_dueAlerts: FUT_dueAlerts, FUT_readingConflicts: FUT_readingConflicts, FUT_summarizePanel: FUT_summarizePanel, FUT_OTHER_QUOTA_LINKS: FUT_OTHER_QUOTA_LINKS,
     FUT_renderBootstrap: FUT_renderBootstrap
   };
 }

@@ -641,6 +641,11 @@ function drawPanel_(p, S) {
     sh.getRange(r + 4, 1).setValue('⚠ 不同成员读到的官方额度对不上（同一周期内反而下降），可能不是同一个额度池：' +
       p.conflicts.slice(0, 3).join('；')).setFontColor(COLORS.danger);
   }
+  // other Google quotas are per person (not the shared pool) and have no public API: links only
+  sh.getRange(r + 6, 1).setValue('其他额度（每人一份，不在全家共享池里，各自去网页查看）：').setFontColor(COLORS.muted);
+  sh.getRange(r + 7, 1, 1, FUT_OTHER_QUOTA_LINKS.length).setValues([FUT_OTHER_QUOTA_LINKS.map(function (l) {
+    return '=HYPERLINK("' + l.url + '","' + l.label + '")';
+  })]);
 
   sh.setColumnWidth(1, 130); sh.setColumnWidth(2, 140); sh.setColumnWidth(3, 160);
   sh.setColumnWidth(4, 140); sh.setColumnWidth(5, 160); sh.setColumnWidth(6, 110); sh.setColumnWidth(7, 160);

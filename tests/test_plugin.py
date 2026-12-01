@@ -423,6 +423,7 @@ class FamilyTests(unittest.TestCase):
         self.assertIn("我（车主）（我）", table)
         self.assertIn("校准中", table)
         self.assertIn("| 未归属 | 2.0% | 1.0% |", table)
+        self.assertTrue(table.endswith("[AI credits / 套餐](https://one.google.com)"), table[-200:])
 
     def test_sync_caches_summary_and_refresh_is_throttled(self):
         platform_layer.set_secret(config.SECRET_NAME, "k" * 40)

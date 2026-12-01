@@ -217,6 +217,10 @@ test('setup, members, uploads, calibration and panel', () => {
   assert.ok(Math.abs(sum - pct(tot, 2)) < 0.5, `members + 未归属 = official (${sum} vs ${pct(tot, 2)})`);
   assert.ok(pct(zhang, 2) > pct(owner, 2), 'opus user carries more of Claude/GPT pool');
   assert.ok(String(panel.text(zhang, 3)).startsWith('=SPARKLINE('));
+  const linkRow = panel.cells.findIndex((r) => r && /^其他额度/.test(String(r[0]))) + 1;
+  assert.ok(linkRow > 0, 'other-quota pointer present');
+  assert.deepStrictEqual(panel.cells[linkRow].slice(0, 4).map((v) => String(v).match(/HYPERLINK\("([^"]+)"/)[1]),
+    ['https://gemini.google.com', 'https://notebooklm.google.com', 'https://colab.research.google.com', 'https://one.google.com']);
   assert.ok(env.sheets['面板'].bg[`${zhang},2`], 'over fair share is highlighted');
 
   // alerts were emailed to the owner once, and not again on the next refresh

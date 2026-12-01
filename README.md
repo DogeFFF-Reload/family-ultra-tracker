@@ -30,6 +30,7 @@
 - **不用打开表格也能看全家**：
   - 在 Antigravity 里说“全家用了多少”“谁用得最多”，会列出全车已用 % 和每个人的占比；“看下我这周用了多少”只看本机；“额度插件正常吗”做自检。
   - 用 **Antigravity CLI** 的话，底部状态栏会一直显示一行（叠在自带状态栏下面）：`Ultra 全车 Claude 63% · Gemini 17% ｜ 我 Claude 10% · Gemini 0% ｜ 份额 17%`。装插件时自动加上；你已经有自己的状态栏就不会覆盖。不想要：安装时加 `-NoStatusline`（Mac：`--no-statusline`），或在 CLI 里输入 `/statusline delete`。
+  - **其他额度只给链接**：[Gemini / Deep Research](https://gemini.google.com)、[NotebookLM](https://notebooklm.google.com)、[Colab](https://colab.research.google.com)、[AI credits / 套餐](https://one.google.com) 每人一份、不在全家共享池里，也没有公开接口可读，所以面板底部和“全家用了多少”的最后只放这几个链接，各自去网页看。
   - 这些数字来自车主的表格（每次同步顺便取回，最多每 10 分钟刷新），和表格面板一致。Antigravity 自带的 `/usage` 页面是 Google 的官方数据，插件没法往里加内容。
 - 电脑上装了官方 CLI `agy` 的话，会顺便帮全家读官方额度；没装也不影响统计用量。
 - 安装消息里的邀请码等于你的密钥，不要转发或发到群里。

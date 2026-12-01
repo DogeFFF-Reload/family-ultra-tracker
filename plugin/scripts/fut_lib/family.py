@@ -19,6 +19,10 @@ GROUP_SHORT = {"Claude/GPT": "Claude", "Gemini": "Gemini"}
 STALE_SECONDS = 10 * 60          # refresh the cache in the background after this
 REFRESH_EVERY_SECONDS = 5 * 60   # ...but start at most one background refresh per 5 minutes
 STATUSLINE_MARK = "family-ultra-tracker"
+# Per-person Google quotas outside the shared pool; no public API, so links only (same list as Logic.gs).
+OTHER_QUOTAS_LINE = ("其他额度（每人一份，不在全家共享池里，各自去网页查看）："
+                     "[Gemini / Deep Research](https://gemini.google.com) · [NotebookLM](https://notebooklm.google.com) · "
+                     "[Colab](https://colab.research.google.com) · [AI credits / 套餐](https://one.google.com)")
 
 
 # ---------------------------------------------------------------- cache
@@ -145,6 +149,7 @@ def family_table(cached: Optional[Dict[str, Any]], me: str, now: float) -> str:
     lines.append("| 未归属 | " + " | ".join(un) + " |  |")
     if s.get("fair") is not None:
         lines += ["", f"公平份额 {_pct(s['fair'])}，⚠ 表示超过。每人数值是估算，只统计 Antigravity。"]
+    lines += ["", OTHER_QUOTAS_LINE]
     return "\n".join(lines)
 
 
