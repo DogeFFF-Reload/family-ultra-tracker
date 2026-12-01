@@ -115,7 +115,7 @@ class OwnerSetupTests(unittest.TestCase):
             "FUT_DATA_DIR": str(self.tmp / "data"),
             "FUT_GEMINI_DIR": str(self.tmp / "gemini"),
             "FUT_SECRET_BACKEND": "file",
-            "BROWSER": "none",  # webbrowser.open must not open anything during tests
+            "FUT_OWNER_NO_BROWSER": "1",  # never open the real browser during tests
         })
         bundle = ROOT / "apps-script" / "Bundle.gs"
         self.bundle_before = bundle.read_bytes() if bundle.exists() else None
@@ -147,6 +147,7 @@ class OwnerSetupTests(unittest.TestCase):
             FakeWebApp.do_POST = orig
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("完成", r.stdout)
+        self.assertIn("（未打开浏览器）", r.stdout, "authorization page would have been opened, but not in tests")
 
         calls = self.clasp_calls()
         kinds = [c["args"][0] for c in calls]

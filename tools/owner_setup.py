@@ -58,6 +58,14 @@ def say(text: str = "") -> None:
     print(text, flush=True)
 
 
+def open_url(url: str) -> None:
+    """Open a page for the owner; FUT_OWNER_NO_BROWSER=1 (tests) only prints it."""
+    if os.environ.get("FUT_OWNER_NO_BROWSER"):
+        say(f"  （未打开浏览器）{url}")
+        return
+    webbrowser.open(url)
+
+
 def ask(prompt: str) -> str:
     if os.environ.get("FUT_OWNER_ASSUME_ENTER"):
         return ""
@@ -130,7 +138,7 @@ def clasp_retry_api(args: List[str], cwd: pathlib.Path) -> str:
                 raise
             say("\n需要打开一个开关：Google Apps Script API（只需一次）。")
             say(f"  浏览器会打开 {API_SETTINGS_URL}，把“Google Apps Script API”切到“开”。")
-            webbrowser.open(API_SETTINGS_URL)
+            open_url(API_SETTINGS_URL)
             ask("  打开后回到这里按回车继续……")
             time.sleep(3)
     raise AssertionError("unreachable")
@@ -237,7 +245,7 @@ def wait_for_authorization(endpoint: str, token: str, owner: str) -> Dict[str, A
     say("  浏览器会打开接口地址：点“Review permissions / 查看权限”，选车主账号，")
     say("  如果出现“Google 尚未验证此应用”，点“高级”→“转至……（不安全）”→“允许”。")
     say("  （这是你自己的脚本，只在你自己的账号里运行。）")
-    webbrowser.open(endpoint)
+    open_url(endpoint)
     for _ in range(40):
         ask("  授权完、看到一行 {\"ok\":true…} 之后，回到这里按回车……")
         resp = post_json(endpoint, {"setup": token, "owner": owner}, timeout=60)
