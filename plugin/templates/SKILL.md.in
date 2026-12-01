@@ -3,8 +3,8 @@ name: family-ultra
 description: >-
   Family Ultra quota tracker for this device. Load when the user asks about
   their own or the family's Antigravity usage in natural language, e.g.
-  "我这周用了多少", "同步一下用量", "家庭额度面板", "额度插件正常吗",
-  "Show my usage", "sync my usage". Runs one local command; never calls a model.
+  "我这周用了多少", "全家用了多少", "谁用得最多", "全车额度还剩多少",
+  "同步一下用量", "家庭额度面板", "额度插件正常吗", "Show my usage", "family usage". Runs one local command; never calls a model.
 ---
 
 # Family Ultra tracker
@@ -17,6 +17,7 @@ Run commands exactly as written (the interpreter path was filled in at install):
 
 | User wants | Command |
 |---|---|
+| The family's share of the pool, per person (全家/谁用得多/全车还剩多少) | `{{RUN}} family` |
 | Their usage on this device since install | `{{RUN}} status` |
 | Sync right now | `{{RUN}} sync` |
 | Check the plugin works | `{{RUN}} doctor` |
@@ -24,9 +25,10 @@ Run commands exactly as written (the interpreter path was filled in at install):
 
 How to answer:
 
-- Show the command's JSON result as a short table (model, input, output, cache
-  read, calls). Do not invent numbers the command did not print.
-- For the family-wide split, tell the user to open the family dashboard sheet;
-  this device only knows its own usage.
+- `family` already prints a Markdown summary and table: show it as is, then
+  add at most one sentence (for example who is over the fair share). The
+  numbers are estimates from the family sheet; do not recompute them.
+- For `status`, show the JSON result as a short table (model, input, output,
+  cache read, calls). Do not invent numbers the command did not print.
 - If `doctor` shows a failing check, quote its `detail` text and the fix it
   suggests. The key is stored in the OS keychain; never print or ask for it.

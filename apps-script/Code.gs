@@ -295,6 +295,12 @@ function doPost(e) {
   var auth = authenticate_(body.key);
   if (!auth) return json_({ ok: false, error: '密钥无效或成员已删除' });
   if (body.ping) return json_({ ok: true, member: auth.member, owner: auth.owner });
+  if (body.summary) {
+    // family view for the plugin (chat command / status line); fresh=true re-renders if older than 2 min
+    var last = Number(PropertiesService.getScriptProperties().getProperty('LAST_RENDER') || 0);
+    if (body.fresh && Date.now() - last > 120e3) { try { renderPanel_(false); } catch (err) { console.error(err); } }
+    return json_({ ok: true, member: auth.member, summary: storedSummary_() });
+  }
 
   var deviceId = String(body.device_id || '').slice(0, 64);
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(deviceId)) return json_({ ok: false, error: 'device_id 无效' });
@@ -321,7 +327,11 @@ function doPost(e) {
     ? Number(props.getProperty('LAST_READING_AT') || 0) + S.readingMinutes * 60e3
     : Date.now() + 7 * 864e5;
   return json_({ ok: true, accepted: rows.length, quota: hasQuota,
-    quota_wanted_after: new Date(wantedAfter).toISOString().slice(0, 19) + 'Z' });
+    quota_wanted_after: new Date(wantedAfter).toISOString().slice(0, 19) + 'Z', summary: storedSummary_() });
+}
+
+function storedSummary_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('SUMMARY') || 'null'); } catch (e) { return null; }
 }
 
 var ISO_RE_ = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
@@ -547,7 +557,9 @@ function renderPanel_(force) {
     writeCalibration_(panel);
     archiveCycles_(panel);
     sendAlerts_(panel, S);
-    PropertiesService.getScriptProperties().setProperty('LAST_RENDER', String(now));
+    var props = PropertiesService.getScriptProperties();
+    props.setProperty('LAST_RENDER', String(now));
+    props.setProperty('SUMMARY', JSON.stringify(FUT_summarizePanel(panel)));
   } finally {
     lock.releaseLock();
   }

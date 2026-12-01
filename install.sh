@@ -13,7 +13,7 @@ while [ $# -gt 0 ]; do
     --invite) INVITE="$2"; shift 2 ;;
     --member) MEMBER="$2"; shift 2 ;;
     --endpoint) ENDPOINT="$2"; shift 2 ;;
-    --owner|--no-schedule|--no-quota) EXTRA+=("$1"); shift ;;
+    --owner|--no-schedule|--no-quota|--no-statusline) EXTRA+=("$1"); shift ;;
     --device|--harness-dir) EXTRA+=("$1" "$2"); shift 2 ;;
     *) echo "未知参数：$1" >&2; exit 1 ;;
   esac

@@ -27,7 +27,10 @@
 
 - 按车主私聊发来的消息，在终端粘贴那一行安装命令（Windows：右键“开始”→“终端”；Mac：“终端”App），回车。自检有 ✗ 就把那几行截图发给车主。
 - 装好后重新打开 Antigravity 聊一句。之后插件在后台自动同步，不用管它，**不额外消耗模型额度**。
-- 想看自己用了多少：在 Antigravity 里说“看下我这周用了多少”；插件是否正常：“额度插件正常吗”。
+- **不用打开表格也能看全家**：
+  - 在 Antigravity 里说“全家用了多少”“谁用得最多”，会列出全车已用 % 和每个人的占比；“看下我这周用了多少”只看本机；“额度插件正常吗”做自检。
+  - 用 **Antigravity CLI** 的话，底部状态栏会一直显示一行（叠在自带状态栏下面）：`Ultra 全车 Claude 63% · Gemini 17% ｜ 我 Claude 10% · Gemini 0% ｜ 份额 17%`。装插件时自动加上；你已经有自己的状态栏就不会覆盖。不想要：安装时加 `-NoStatusline`（Mac：`--no-statusline`），或在 CLI 里输入 `/statusline delete`。
+  - 这些数字来自车主的表格（每次同步顺便取回，最多每 10 分钟刷新），和表格面板一致。Antigravity 自带的 `/usage` 页面是 Google 的官方数据，插件没法往里加内容。
 - 电脑上装了官方 CLI `agy` 的话，会顺便帮全家读官方额度；没装也不影响统计用量。
 - 安装消息里的邀请码等于你的密钥，不要转发或发到群里。
 
@@ -150,9 +153,11 @@ python $env:USERPROFILE\.gemini\config\plugins\family-ultra-tracker\scripts\fut.
 | `fut.py sync` | 立即同步（加 `--quota` 强制读一次官方额度） |
 | `fut.py doctor` | 自检 |
 | `fut.py quota` | 只读官方额度，不上传 |
+| `fut.py family` | 全家占比（从表格取最新结果）；`--json` 给程序用 |
+| `fut.py statusline` | CLI 状态栏用的那一行（只读本地缓存，不联网） |
 | `fut.py uninstall [--purge]` | 卸载插件、定时任务和密钥；`--purge` 连本地数据一起删 |
 
-在 Antigravity 里也可以直接说“看下我这周用了多少”“同步一下用量”“额度插件正常吗”。
+在 Antigravity 里也可以直接说“全家用了多少”“看下我这周用了多少”“同步一下用量”“额度插件正常吗”。
 
 ## 面板怎么算
 

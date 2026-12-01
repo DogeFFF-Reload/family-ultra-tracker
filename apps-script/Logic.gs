@@ -218,6 +218,33 @@ function FUT_readingConflicts(readings, tol) {
   return out;
 }
 
+/**
+ * Compact family view stored after each panel render and served to the plugin
+ * (status line, "全家用了多少"). Numbers only, rounded; no keys, devices or details.
+ */
+function FUT_summarizePanel(p) {
+  function r1(v) { return v == null || !isFinite(v) ? null : Math.round(v * 10) / 10; }
+  var groups = {};
+  Object.keys(p.groups).forEach(function (g) {
+    var info = p.groups[g];
+    groups[g] = {
+      used: r1(info.official), five: r1(info.five), resetAt: info.resetAt || 0, readingAt: info.readingAt || 0,
+      calibrated: !!(info.fit && info.fit.status === '已校准'), unattributed: r1(info.split ? info.split.unattributed : null)
+    };
+  });
+  return {
+    at: p.now, fair: r1(p.fair), groups: groups,
+    members: (p.members || []).slice(0, 30).map(function (m) {
+      var pct = {};
+      Object.keys(p.groups).forEach(function (g) {
+        var rec = p.groups[g].split && p.groups[g].split.rows[m.name];
+        pct[g] = rec ? r1(rec.pct) : null;
+      });
+      return { name: m.name, owner: !!m.owner, pct: pct, lastSync: m.lastSync || 0 };
+    })
+  };
+}
+
 /** Fit per-model weights (% of weekly pool per million units). */
 function FUT_fitGroup(samples, opts) {
   opts = opts || {};
@@ -392,7 +419,7 @@ if (typeof module !== 'undefined') {
     FUT_nnls: FUT_nnls, FUT_usageIndex: FUT_usageIndex, FUT_buildSamples: FUT_buildSamples,
     FUT_fitGroup: FUT_fitGroup, FUT_ratioLabel: FUT_ratioLabel, FUT_cycleStart: FUT_cycleStart,
     FUT_splitGroup: FUT_splitGroup, FUT_formatAgo: FUT_formatAgo, FUT_formatIn: FUT_formatIn,
-    FUT_formatTokens: FUT_formatTokens, FUT_dueAlerts: FUT_dueAlerts, FUT_readingConflicts: FUT_readingConflicts,
+    FUT_formatTokens: FUT_formatTokens, FUT_dueAlerts: FUT_dueAlerts, FUT_readingConflicts: FUT_readingConflicts, FUT_summarizePanel: FUT_summarizePanel,
     FUT_renderBootstrap: FUT_renderBootstrap
   };
 }

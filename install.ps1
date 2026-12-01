@@ -16,6 +16,7 @@ param(
   [string]$HarnessDir,
   [switch]$NoSchedule,
   [switch]$NoQuota,
+  [switch]$NoStatusline,
   [switch]$NoPythonInstall
 )
 $ErrorActionPreference = 'Stop'
@@ -88,6 +89,7 @@ if ($Device)     { $cmd += @('--device', $Device) }
 if ($HarnessDir) { $cmd += @('--harness-dir', $HarnessDir) }
 if ($NoSchedule) { $cmd += '--no-schedule' }
 if ($NoQuota)    { $cmd += '--no-quota' }
+if ($NoStatusline) { $cmd += '--no-statusline' }
 
 Write-Host '正在安装插件并自检……'
 $secret | & $python @cmd

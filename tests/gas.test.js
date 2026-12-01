@@ -355,4 +355,15 @@ test('owner one-command setup: config endpoint, single-use setup token, auto she
   env.prompts.push('张三', 'NO');
   env.ctx.addMember();
   assert.strictEqual(lastInvite(env).e, 'https://script.google.com/macros/s/CFG/exec');
+
+  // family summary for the plugin: on request (fresh re-renders), and piggybacked on every sync
+  const zhangKey = lastInvite(env).k;
+  const r2 = env.post({ key: zhangKey, summary: true, fresh: true });
+  assert.ok(r2.ok && r2.summary, JSON.stringify(r2));
+  assert.deepStrictEqual(r2.summary.members.map((m) => [m.name, m.owner]), [['我', true], ['张三', false]]);
+  assert.ok('Claude/GPT' in r2.summary.groups && 'Gemini' in r2.summary.groups);
+  assert.ok(!JSON.stringify(r2.summary).includes(zhangKey), 'no keys in the summary');
+  const r3 = env.post({ key: zhangKey, device_id: 'dev-zhang-1', rows: [] });
+  assert.deepStrictEqual(r3.summary.members.length, 2);
+  assert.strictEqual(env.post({ key: 'bad', summary: true }).ok, false, 'summary needs a member key');
 });

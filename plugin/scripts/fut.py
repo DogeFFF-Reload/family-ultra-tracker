@@ -8,6 +8,8 @@
   doctor           Self-check: interpreter, config, key, endpoint, transcripts, agy
   status           Local usage since install, last sync result
   quota            Print the official quota reading (does not upload)
+  family           The whole family's share of the pool (from the sheet), as a table
+  statusline       One line for the Antigravity CLI status line (cached, never blocks)
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -29,6 +32,7 @@ from fut_lib.config import (  # noqa: E402
     SECRET_NAME, data_dir, gemini_dir, installed_plugin_dir, load_config, parse_invite, save_config,
     utc_now_iso,
 )
+from fut_lib import family  # noqa: E402
 from fut_lib.quota import read_official  # noqa: E402
 from fut_lib.store import discover_transcripts, get_meta, open_db, totals_by_model, transcript_roots  # noqa: E402
 from fut_lib.sync import base_payload, post_json, run_sync  # noqa: E402
@@ -73,6 +77,10 @@ def cmd_sync(args) -> int:
 
 
 # ---------------------------------------------------------------- install
+
+
+def statusline_command(target: pathlib.Path, python: str) -> str:
+    return shell_join([python, str(target / "scripts" / "fut.py"), "statusline"])
 
 
 def render_templates(target: pathlib.Path, python: str) -> None:
@@ -132,6 +140,11 @@ def cmd_install(args) -> int:
             schedule = plat.install_schedule(python, str(target / "scripts" / "fut.py"))
         except (OSError, subprocess.CalledProcessError) as exc:
             schedule = f"设置失败：{exc}"
+    statusline = "已跳过" if args.no_statusline else family.configure_statusline(statusline_command(target, python))
+    try:
+        run_sync(cfg)  # first sync also fetches the family summary for the status line
+    except Exception:  # noqa: BLE001 - install must not fail on a network hiccup
+        pass
     checks = run_doctor(cfg)
     ok = all(c["ok"] for c in checks if c.get("required"))
     if args.pretty:
@@ -142,6 +155,7 @@ def cmd_install(args) -> int:
         "plugin_dir": str(target),
         "data_dir": str(data_dir()),
         "schedule": schedule,
+        "statusline": statusline,
         "checks": checks,
     })
     return 0
@@ -168,6 +182,7 @@ def print_checks(checks) -> None:
 def cmd_uninstall(args) -> int:
     plat.remove_schedule()
     plat.delete_secret(SECRET_NAME)
+    family.remove_statusline()
     target = installed_plugin_dir()
     removed = []
     if target.is_dir() and target.resolve() != SOURCE_PLUGIN_DIR.resolve():
@@ -208,6 +223,9 @@ def run_doctor(cfg) -> list:
     add("找到对话记录目录", bool(roots),
         f"{len(discover_transcripts(gemini_dir()))} 个对话，目录：" + ", ".join(str(r) for r in roots)
         if roots else "还没有（用 Antigravity 聊一次后再检查）", required=False)
+    add("CLI 状态栏", family.statusline_installed(),
+        "已添加：Antigravity CLI 底部显示全家额度" if family.statusline_installed() else "未添加（不影响统计）",
+        required=False)
     add("定时同步", plat.schedule_installed(), "已注册" if plat.schedule_installed() else "未注册", required=False)
 
     if cfg.get("endpoint") and key:
@@ -260,6 +278,42 @@ def cmd_status(_args) -> int:
     return 0
 
 
+def cmd_family(args) -> int:
+    cfg = load_config()
+    resp = family.fetch_summary(cfg, fresh=not args.cached)
+    cached = family.load_summary()
+    if args.quiet:
+        return 0 if resp.get("ok") else 1
+    if args.json:
+        emit({"ok": bool(resp.get("ok")), "error": resp.get("error"), **(cached or {})})
+    else:
+        if not resp.get("ok"):
+            sys.stdout.write(f"（没连上表格：{resp.get('error')}，下面是上次缓存的数据）\n\n")
+        sys.stdout.write(family.family_table(cached, cfg.get("member", ""), time.time()) + "\n")
+    return 0 if resp.get("ok") or cached else 1
+
+
+def cmd_statusline(_args) -> int:
+    """Runs up to every 300 ms with a 5 s timeout: read the local cache only, refresh it in the background."""
+    try:
+        if not sys.stdin.isatty():
+            sys.stdin.read()
+    except (OSError, ValueError):
+        pass
+    try:
+        now = time.time()
+        cached = family.load_summary()
+        if family.needs_refresh(cached, now):
+            try:
+                plat.spawn_detached([sys.executable, str(THIS_SCRIPT), "family", "--quiet", "--cached"])
+            except OSError:
+                pass
+        sys.stdout.write(family.statusline_text(cached, load_config().get("member", ""), now) + "\n")
+    except Exception:  # noqa: BLE001 - a status line must never error out
+        sys.stdout.write("家庭额度：暂时读不到\n")
+    return 0
+
+
 def cmd_quota(_args) -> int:
     quota, err = read_official(load_config())
     emit({"ok": bool(quota), "quota": quota, "error": err or None, "at": utc_now_iso()})
@@ -284,6 +338,7 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("--pretty", action="store_true", help="给人看的输出（安装脚本用）")
     i.add_argument("--owner", action="store_true")
     i.add_argument("--no-quota", action="store_true", help="本机不读取官方额度")
+    i.add_argument("--no-statusline", action="store_true", help="不在 Antigravity CLI 底部显示全家额度")
     i.add_argument("--device")
     i.add_argument("--harness-dir")
     i.add_argument("--no-schedule", action="store_true")
@@ -294,6 +349,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor").set_defaults(func=cmd_doctor)
     sub.add_parser("status").set_defaults(func=cmd_status)
     sub.add_parser("quota").set_defaults(func=cmd_quota)
+    f = sub.add_parser("family")
+    f.add_argument("--json", action="store_true")
+    f.add_argument("--quiet", action="store_true")
+    f.add_argument("--cached", action="store_true", help="不让表格重新计算，直接取它上次的结果")
+    f.set_defaults(func=cmd_family)
+    sub.add_parser("statusline").set_defaults(func=cmd_statusline)
     return p
 
 

@@ -358,6 +358,16 @@ class CliTests(unittest.TestCase):
         run = subprocess.run(cmd, shell=True, input="{}", capture_output=True, text=True, env=env, timeout=20)
         self.assertEqual(run.stdout.strip(), "{}", run.stderr)
 
+        # the Antigravity CLI status line was added below the built-in one, and its command runs
+        settings = json.loads((TMP / "gemini" / "antigravity-cli" / "settings.json").read_text(encoding="utf-8"))
+        line_cfg = settings["statusLine"]
+        self.assertEqual((line_cfg["type"], line_cfg["stack_with_default"]), ("command", True))
+        self.assertTrue(names["CLI 状态栏"]["ok"])
+        run = subprocess.run(line_cfg["command"], shell=True, input='{"agent_state":"idle"}', capture_output=True,
+                             text=True, encoding="utf-8", env=self.env(), timeout=5)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue(run.stdout.strip().startswith(("Ultra", "家庭额度")), run.stdout)
+
     def test_install_with_invite(self):
         FakeAppsScript.received.clear()
         code = make_invite("王五", ENDPOINT, "invitekey123")
@@ -380,6 +390,76 @@ def make_invite(member, endpoint, key, owner=False):
     import base64
     raw = json.dumps({"m": member, "e": endpoint, "k": key, "o": 1 if owner else 0}, ensure_ascii=False)
     return "FUT1." + base64.urlsafe_b64encode(raw.encode("utf-8")).decode().rstrip("=")
+
+
+SUMMARY = {
+    "at": 1796112000000, "fair": 16.7,
+    "groups": {"Claude/GPT": {"used": 62.9, "five": 10, "resetAt": 1796400000000, "readingAt": 1796111000000,
+                              "calibrated": True, "unattributed": 2.0},
+               "Gemini": {"used": 16.8, "five": None, "resetAt": 0, "readingAt": 0, "calibrated": False,
+                          "unattributed": 1.0}},
+    "members": [{"name": "张三", "owner": False, "pct": {"Claude/GPT": 50.4, "Gemini": 0.0}, "lastSync": 1796111000000},
+                {"name": "我", "owner": True, "pct": {"Claude/GPT": 10.5, "Gemini": None}, "lastSync": 0}],
+}
+
+
+class FamilyTests(unittest.TestCase):
+    def setUp(self):
+        shutil.rmtree(TMP / "data", ignore_errors=True)
+        shutil.rmtree(TMP / "gemini" / "antigravity-cli", ignore_errors=True)
+        from fut_lib import family
+        self.family = family
+
+    def test_statusline_and_table(self):
+        f, now = self.family, 1796112000.0
+        self.assertIn("还没有数据", f.statusline_text(None, "我", now))
+        cached = {"fetched_at": now - 60, "summary": SUMMARY}
+        line = f.statusline_text(cached, "我", now)
+        self.assertEqual(line, "Ultra 全车 Claude 63% · Gemini 17% ｜ 我 Claude 10% · Gemini — ｜ 份额 17%")
+        self.assertNotIn("\n", line)
+        self.assertIn("分钟前", f.statusline_text({"fetched_at": now - 3600, "summary": SUMMARY}, "我", now))
+        table = f.family_table(cached, "我", now)
+        self.assertIn("| 张三 | ≈ 50% ⚠ | ≈ 0.0% |", table)
+        self.assertIn("我（车主）（我）", table)
+        self.assertIn("校准中", table)
+        self.assertIn("| 未归属 | 2.0% | 1.0% |", table)
+
+    def test_sync_caches_summary_and_refresh_is_throttled(self):
+        platform_layer.set_secret(config.SECRET_NAME, "k" * 40)
+        cfg = config.load_config()
+        cfg.update({"member": "我", "endpoint": ENDPOINT, "report_quota": False,
+                    "since": config.iso_utc(dt.datetime.now(dt.timezone.utc))})
+        FakeAppsScript.reply = {"ok": True, "summary": SUMMARY}
+        try:
+            sync.run_sync(cfg)
+        finally:
+            FakeAppsScript.reply = {"ok": True}
+        cached = self.family.load_summary()
+        self.assertEqual(cached["summary"]["fair"], 16.7)
+        now = time.time()
+        self.assertFalse(self.family.needs_refresh(cached, now), "fresh cache")
+        old = {"fetched_at": now - 3600, "summary": SUMMARY}
+        self.assertTrue(self.family.needs_refresh(old, now))
+        self.assertFalse(self.family.needs_refresh(old, now), "at most one background refresh per 5 minutes")
+
+    def test_configure_statusline_respects_existing_settings(self):
+        f = self.family
+        path = f.cli_settings_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"theme": "dark"}), encoding="utf-8")
+        self.assertIn("已添加", f.configure_statusline('"py" "x/family-ultra-tracker/scripts/fut.py" statusline'))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(data["theme"], "dark")
+        self.assertTrue(f.statusline_installed())
+        self.assertIn("已添加", f.configure_statusline('"py2" "x/family-ultra-tracker/scripts/fut.py" statusline'))
+        self.assertTrue(f.remove_statusline())
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"theme": "dark"})
+        path.write_text(json.dumps({"statusLine": {"type": "command", "command": "my-own.sh"}}), encoding="utf-8")
+        self.assertIn("跳过", f.configure_statusline('"py" "family-ultra-tracker/fut.py" statusline'))
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["statusLine"]["command"], "my-own.sh")
+        self.assertFalse(f.remove_statusline(), "never removes someone else's status line")
+        path.write_text("{not json", encoding="utf-8")
+        self.assertIn("跳过", f.configure_statusline("x"))
 
 
 class InviteTests(unittest.TestCase):

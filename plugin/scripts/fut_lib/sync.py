@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 from . import VERSION
 from .config import SECRET_NAME, data_dir, gemini_dir, parse_ts, utc_now, utc_now_iso
 from .platform_layer import FileLock, get_secret, platform_name
+from .family import save_summary
 from .quota import read_official
 from .store import count_dirty, dirty_rows, get_meta, ingest, last_event_at, mark_clean, open_db, set_meta
 
@@ -115,6 +116,7 @@ def run_sync(cfg: Dict[str, Any], force_quota: bool = False) -> Dict[str, Any]:
                     result.update({"ok": False, "error": resp.get("error", "未知错误")})
                     break
                 mark_clean(conn, rows)
+                save_summary(resp.get("summary"))
                 if parse_ts(resp.get("quota_wanted_after")):
                     set_meta(conn, "quota_wanted_after", resp["quota_wanted_after"])
                 result["sent_rows"] += len(rows)
