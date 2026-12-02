@@ -23,6 +23,9 @@ def _run_json(cmd: List[str], cwd: Optional[str] = None, timeout: int = 60) -> T
     env = dict(os.environ)
     env["FUT_IN_SYNC"] = "1"  # our own Stop hook must not re-trigger a sync from this call
     env.setdefault("PYTHONIOENCODING", "utf-8")
+    # agy otherwise starts its self-updater (`agy --bg-updater`) in a new console, which pops up a
+    # terminal window on Windows during background syncs. Only our calls; interactive agy still updates.
+    env["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true"
     try:
         proc = subprocess.run(
             cmd, cwd=cwd, env=env, capture_output=True, text=True,

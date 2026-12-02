@@ -216,6 +216,13 @@ class QuotaTests(unittest.TestCase):
             quota._run_json(["agy", "--print", "/usage"])
         self.assertEqual(run.call_args.kwargs["creationflags"], 0x08000000)
 
+    def test_agy_self_updater_is_disabled_for_our_calls(self):
+        with mock.patch.object(quota.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0, stdout=json.dumps(self.AGY), stderr="")
+            quota._run_json(["agy", "--print", "/usage"])
+        self.assertEqual(run.call_args.kwargs["env"]["AGY_CLI_DISABLE_AUTO_UPDATE"], "true")
+        self.assertNotIn("AGY_CLI_DISABLE_AUTO_UPDATE", os.environ, "only for the child process")
+
     def test_no_groups(self):
         self.assertIsNone(quota.normalize({"error": "x"}, "agy"))
 
