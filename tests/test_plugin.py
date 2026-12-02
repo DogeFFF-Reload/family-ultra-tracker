@@ -209,6 +209,13 @@ class QuotaTests(unittest.TestCase):
         b = quota.normalize(payload, "harness")["groups"][0]["buckets"][0]
         self.assertEqual((b["window"], b["used_pct"]), ("5h", 60.0))
 
+    @unittest.skipUnless(platform_layer.IS_WINDOWS, "console windows are a Windows thing")
+    def test_agy_runs_without_a_console_window(self):
+        with mock.patch.object(quota.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0, stdout=json.dumps(self.AGY), stderr="")
+            quota._run_json(["agy", "--print", "/usage"])
+        self.assertEqual(run.call_args.kwargs["creationflags"], 0x08000000)
+
     def test_no_groups(self):
         self.assertIsNone(quota.normalize({"error": "x"}, "agy"))
 

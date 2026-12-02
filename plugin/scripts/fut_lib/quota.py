@@ -27,6 +27,8 @@ def _run_json(cmd: List[str], cwd: Optional[str] = None, timeout: int = 60) -> T
         proc = subprocess.run(
             cmd, cwd=cwd, env=env, capture_output=True, text=True,
             encoding="utf-8", errors="replace", timeout=timeout,
+            # background syncs have no console; without this Windows opens a window for agy.exe
+            creationflags=0x08000000 if sys.platform == "win32" else 0,  # CREATE_NO_WINDOW
         )
     except (OSError, subprocess.SubprocessError) as exc:
         return None, f"{cmd[0]}: {exc}"
