@@ -95,12 +95,17 @@ def render_templates(target: pathlib.Path, python: str) -> None:
     (skill_dir / "SKILL.md").write_text(skill_tpl.replace("{{RUN}}", run_prefix), encoding="utf-8")
 
 
+def read_stdin_line() -> str:
+    """One secret line from a pipe. Windows PowerShell on a UTF-8 console prepends a BOM."""
+    return sys.stdin.readline().strip().lstrip("﻿").strip()
+
+
 def cmd_install(args) -> int:
     python = sys.executable
     if plat.is_store_stub(python):
         emit({"ok": False, "error": "当前解释器是微软商店的占位程序，请先安装 python.org 的 Python"})
         return 1
-    invite = sys.stdin.readline().strip() if args.invite_stdin else (args.invite or "")
+    invite = read_stdin_line() if args.invite_stdin else (args.invite or "")
     if invite:
         try:
             inv = parse_invite(invite)
@@ -108,7 +113,7 @@ def cmd_install(args) -> int:
             return fail(args, str(exc))
         member, endpoint, key, owner = inv["member"], inv["endpoint"], inv["key"], inv["owner"] or args.owner
     else:
-        key = sys.stdin.readline().strip() if args.key_stdin else (args.key or "")
+        key = read_stdin_line() if args.key_stdin else (args.key or "")
         member, endpoint, owner = (args.member or "").strip(), (args.endpoint or "").strip(), args.owner
         if not key or not member or not endpoint:
             return fail(args, "需要邀请码（--invite / --invite-stdin），或者成员名、接口地址和密钥（--key-stdin）")

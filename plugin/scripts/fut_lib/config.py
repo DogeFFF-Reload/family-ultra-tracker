@@ -154,7 +154,7 @@ def parse_invite(code: str) -> Dict[str, Any]:
     """Decode an invite made by the owner's sheet: FUT1.<base64url(JSON {m, e, k, o})>."""
     import base64
 
-    code = "".join((code or "").split())  # tolerate line breaks from chat apps
+    code = "".join((code or "").replace("﻿", "").split())  # tolerate BOMs and chat-app line breaks
     if not code.startswith(INVITE_PREFIX):
         raise ValueError("邀请码应以 FUT1. 开头，请从车主发来的消息里完整复制")
     body = code[len(INVITE_PREFIX):]

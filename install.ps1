@@ -92,6 +92,8 @@ if ($NoQuota)    { $cmd += '--no-quota' }
 if ($NoStatusline) { $cmd += '--no-statusline' }
 
 Write-Host '正在安装插件并自检……'
+# Pipe without a BOM: on a UTF-8 console (code page 65001) PowerShell would otherwise prepend one.
+$OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $secret | & $python @cmd
 $code = $LASTEXITCODE
 $secret = $null

@@ -486,6 +486,11 @@ class InviteTests(unittest.TestCase):
         self.assertEqual(inv, {"member": "张三", "endpoint": "https://script.google.com/macros/s/X/exec",
                                "key": "k" * 40, "owner": False})
 
+    def test_bom_from_powershell_pipe_is_ignored(self):
+        inv = {"m": "张三", "e": "https://script.google.com/macros/s/x/exec", "k": "a" * 40, "o": 0}
+        code = "FUT1." + __import__("base64").urlsafe_b64encode(json.dumps(inv).encode()).decode().rstrip("=")
+        self.assertEqual(config.parse_invite("﻿" + code)["member"], "张三")
+
     def test_rejects_bad_codes(self):
         for bad in ["", "hello", "FUT1.", "FUT1.!!!!", make_invite("", "https://x/exec", "k"),
                     make_invite("a", "ftp://x", "k")]:
