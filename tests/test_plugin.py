@@ -26,6 +26,10 @@ TMP = pathlib.Path(tempfile.mkdtemp(prefix="fut-test-"))
 os.environ["FUT_DATA_DIR"] = str(TMP / "data")
 os.environ["FUT_GEMINI_DIR"] = str(TMP / "gemini")
 os.environ["FUT_SECRET_BACKEND"] = "file"
+# never run the real Antigravity CLI from tests (it may update itself or open windows)
+os.environ["PATH"] = os.pathsep.join(
+    d for d in os.environ.get("PATH", "").split(os.pathsep)
+    if not (os.path.isfile(os.path.join(d, "agy.exe")) or os.path.isfile(os.path.join(d, "agy"))))
 
 from fut_lib import config, platform_layer, quota, store, sync  # noqa: E402
 

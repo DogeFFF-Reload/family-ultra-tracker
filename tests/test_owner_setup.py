@@ -104,6 +104,9 @@ class OwnerSetupTests(unittest.TestCase):
         self.log = self.tmp / "clasp.log"
         FakeWebApp.calls = []
         self.env = dict(os.environ)
+        self.env["PATH"] = os.pathsep.join(  # never run the real Antigravity CLI from tests
+            d for d in self.env.get("PATH", "").split(os.pathsep)
+            if not (os.path.isfile(os.path.join(d, "agy.exe")) or os.path.isfile(os.path.join(d, "agy"))))
         self.env.update({
             "PYTHONIOENCODING": "utf-8",
             "FUT_CLASP": json.dumps([sys.executable, str(self.tmp / "fake_clasp.py")]),
