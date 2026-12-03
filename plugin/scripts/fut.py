@@ -53,8 +53,10 @@ def shell_join(args) -> str:
 
 
 def cmd_hook_stop(_args) -> int:
+    # On Windows the hook runs under pythonw.exe (no console window), where stdin/stdout are None
+    # unless Antigravity passes pipes.
     try:
-        if not sys.stdin.isatty():
+        if sys.stdin is not None and not sys.stdin.isatty():
             sys.stdin.read()
     except (OSError, ValueError):
         pass
@@ -65,7 +67,8 @@ def cmd_hook_stop(_args) -> int:
             plat.spawn_detached([sys.executable, str(THIS_SCRIPT), "sync", "--quiet"], env=env)
         except OSError:
             pass
-    sys.stdout.write("{}\n")
+    if sys.stdout is not None:
+        sys.stdout.write("{}\n")
     return 0
 
 
@@ -85,7 +88,9 @@ def statusline_command(target: pathlib.Path, python: str) -> str:
 
 def render_templates(target: pathlib.Path, python: str) -> None:
     script = str(target / "scripts" / "fut.py")
-    command = shell_join([python, script, "hook-stop"])
+    # pythonw.exe on Windows: the Antigravity app is a GUI program, and starting the console
+    # python.exe from it flashes a terminal window after every chat turn.
+    command = shell_join([plat.windowless_python(python), script, "hook-stop"])
     hooks = {PLUGIN_NAME: {"Stop": [{"type": "command", "command": command, "timeout": 10}]}}
     (target / "hooks.json").write_text(json.dumps(hooks, ensure_ascii=False, indent=2), encoding="utf-8")
     skill_tpl = (target / "templates" / "SKILL.md.in").read_text(encoding="utf-8")

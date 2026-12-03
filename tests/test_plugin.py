@@ -356,7 +356,9 @@ class CliTests(unittest.TestCase):
         target = pathlib.Path(out["plugin_dir"])
         hooks = json.loads((target / "hooks.json").read_text(encoding="utf-8"))
         cmd = hooks["family-ultra-tracker"]["Stop"][0]["command"]
-        self.assertIn(sys.executable, cmd)
+        self.assertIn(platform_layer.windowless_python(sys.executable), cmd)
+        if platform_layer.IS_WINDOWS:
+            self.assertIn("pythonw.exe", cmd.lower(), "hook must not flash a console window on Windows")
         self.assertIn(str(target / "scripts" / "fut.py"), cmd)
         skill = (target / "skills" / "family-ultra" / "SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("{{RUN}}", skill)
