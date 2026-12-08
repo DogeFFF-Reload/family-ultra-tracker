@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家庭额度插件说明</title>
+<meta name="claude:search" content="A short illustrated guide for family members sharing one Google AI Ultra plan: how to install the Antigravity usage plugin in three steps, how to check the shared quota, and what each number means. Drawn like a carpool fuel gauge with six seats, with mock-ups of the install message, terminal, chat answer and status line. Also called a setup guide, user manual or quick-start sheet.">
+<style>
+/* VOICE everyday, friendly family how-to, few words
+   IDEA a carpool's shared fuel tank: one gauge for the whole car, six seats each with a share
+   PICTURE large fuel gauge with six seats under it; then small mock-ups of each step (message, terminal, check list, chat, status line)
+   COLOUR strong blue field #2350f0, white, ink #10131a, coral #ff5a3c for warnings, pale blue panels
+   TYPE system Chinese sans (PingFang / YaHei) heavy titles + regular body, mono only inside mock terminals
+   LAYOUT laptop: title + gauge side by side in the blue band, steps as three columns; phone: everything stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1124);--ink:light-dark(#10131a,#eef1fb);--mute:light-dark(#4d5566,#a9b1c6);--blue:#2350f0;--pale:light-dark(#eaf0ff,#141c38);--line:light-dark(#d3dbf5,#27325a);--coral:#ff5a3c;--ok:#16a34a;--term:#0f1320}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;margin:0 0 14px;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0 0 18px;font-weight:800}
+h3{font-size:18px;margin:12px 0 6px}
+p{margin:0 0 10px}
+.hero{background:var(--blue);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{font-size:18px;color:#dfe6ff;max-width:30em}
+.pill{display:inline-block;background:#fff;color:var(--blue);font-weight:700;border-radius:99px;padding:6px 14px;margin:6px 8px 0 0;font-size:15px}
+.gauge{background:#173bc4;border-radius:22px;padding:18px 18px 14px}
+.gauge svg{display:block;width:100%;height:auto}
+.seats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:6px}
+.seat{background:#2a52e6;border-radius:12px 12px 8px 8px;padding:8px 4px 6px;text-align:center;font-size:13px;color:#dfe6ff}
+.seat b{display:block;font-size:17px;color:#fff}
+.seat.me{background:#fff;color:var(--blue)}.seat.me b{color:var(--blue)}
+.seat.over b{color:#ffd2c8}
+.note{font-size:13px;color:#c7d3ff;margin-top:8px}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.node{background:var(--pale);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative}
+.node svg{width:44px;height:44px;display:block;margin-bottom:6px}
+.node+.node::before{content:"";position:absolute;left:-14px;top:50%;width:14px;border-top:2px dashed var(--blue)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.step{border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column}
+.num{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800}
+.mock{margin-top:auto;padding-top:12px}
+.bubble{background:#95ec69;color:#111;border-radius:14px 14px 4px 14px;padding:10px 12px;font-size:14px;line-height:1.5;margin-left:12%}
+.bubble i{font-style:normal;background:#ffffff99;border-radius:4px;padding:0 4px;font-family:Consolas,Menlo,monospace;font-size:12px;overflow-wrap:anywhere}
+.term{background:var(--term);color:#d6e2ff;border-radius:12px;padding:12px;font:13px/1.6 Consolas,Menlo,monospace;overflow-x:auto}
+.term .bar{display:flex;gap:6px;margin-bottom:8px}.term .bar span{width:10px;height:10px;border-radius:50%;background:#3a4363}
+.term .p{color:#7ea2ff}.term .ok{color:#4ade80}.term .x{color:#ff8a73}
+.term code{overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.chat{border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.chat .q{background:var(--pale);padding:12px 16px;text-align:right}
+.chat .q span{background:var(--blue);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 12px;display:inline-block}
+.chat .a{padding:14px 16px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.warn{color:var(--coral);font-weight:700}
+.status{margin-top:10px;background:var(--term);color:#d6e2ff;border-radius:10px;padding:10px 12px;font:13px/1.5 Consolas,Menlo,monospace;overflow-x:auto;white-space:nowrap}
+.status b{color:#ffd166;font-weight:400}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.card{background:var(--pale);border-radius:16px;padding:16px}
+.card .big{font-size:26px;font-weight:800;color:var(--blue)}
+.alert{border-left:5px solid var(--coral);background:color-mix(in srgb,var(--coral) 10%,var(--bg));border-radius:0 14px 14px 0;padding:14px 16px;margin-bottom:18px}
+ul{margin:0;padding-left:1.2em}li{margin-bottom:6px}
+details{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
+summary{font-weight:700;cursor:pointer;min-height:24px}
+a{color:var(--blue)}
+.small{font-size:13px;color:var(--mute)}
+.pale{background:var(--pale)}
+@media(max-width:860px){.hero .wrap,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.flow{grid-template-columns:minmax(0,1fr)}.node+.node::before{left:50%;top:-14px;width:0;height:14px;border-top:0;border-left:2px dashed var(--blue)}.seats{grid-template-columns:repeat(3,minmax(0,1fr))}.bubble{margin-left:0}}
+</style>
+</head>
+<body>
+
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>家庭 Ultra 额度插件<br>使用说明</h1>
+      <p>全家 6 个人共用一个 Antigravity 额度池，就像拼车共用一箱油。装好这个小插件，随时能看到<b>全车还剩多少</b>、<b>每人大概用了多少</b>。</p>
+      <span class="pill">装一次，约 2 分钟</span><span class="pill">不读聊天内容</span><span class="pill">不额外耗额度</span>
+    </div>
+    <div class="gauge" aria-label="示意图：全车额度油表和六个座位">
+      <svg id="g" viewBox="0 0 400 220" role="img" aria-label="全车本周已用 42%"></svg>
+      <div class="seats">
+        <div class="seat me">我<b>9%</b></div>
+        <div class="seat">成员 B<b>6%</b></div>
+        <div class="seat over">成员 C<b>19%</b></div>
+        <div class="seat">成员 D<b>3%</b></div>
+        <div class="seat">成员 E<b>4%</b></div>
+        <div class="seat">成员 F<b>0%</b></div>
+      </div>
+      <div class="note">示意数字。份额 = 100% ÷ 6 ≈ 17%，超过会标出来提醒。</div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>它是怎么工作的</h2>
+    <div class="flow">
+      <div class="node">
+        <svg viewBox="0 0 44 44"><rect x="4" y="7" width="36" height="24" rx="3" fill="#2350f0"/><rect x="8" y="11" width="28" height="16" rx="1" fill="#eaf0ff"/><rect x="15" y="33" width="14" height="4" fill="#2350f0"/><rect x="11" y="37" width="22" height="3" rx="1.5" fill="#2350f0"/></svg>
+        <h3>你的电脑</h3>
+        <p class="small">每聊完一轮，插件在后台记下用了哪个模型、多少 token，悄悄同步出去。</p>
+      </div>
+      <div class="node">
+        <svg viewBox="0 0 44 44"><rect x="7" y="4" width="30" height="36" rx="3" fill="#16a34a"/><rect x="11" y="10" width="22" height="3" fill="#fff"/><rect x="11" y="17" width="22" height="3" fill="#fff"/><rect x="11" y="24" width="22" height="3" fill="#fff"/><rect x="11" y="31" width="14" height="3" fill="#fff"/></svg>
+        <h3>车主的表格</h3>
+        <p class="small">汇总全家的用量，对照 Google 官方的全车百分比，估算每人的份额。</p>
+      </div>
+      <div class="node">
+        <svg viewBox="0 0 44 44"><path d="M6 8h32a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H18l-8 7v-7H6a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill="#2350f0"/><rect x="10" y="15" width="24" height="3" fill="#fff"/><rect x="10" y="22" width="16" height="3" fill="#fff"/></svg>
+        <h3>回到 Antigravity</h3>
+        <p class="small">在对话里问一句，或看命令行底部那一行，就能看到全家的情况。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band pale">
+  <div class="wrap">
+    <h2>安装：三步</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>收到车主的私聊</h3>
+        <p>车主会单独发给你一条安装消息。它只属于你，<b>别转发，也别发到群里</b>。</p>
+        <div class="mock"><div class="bubble">张三，这是家庭额度插件的安装方法……<br>【Windows】粘贴这一行：<br><i>$env:FUT_INVITE='FUT1.……'; irm '……/exec?a=win' | iex</i></div></div>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>打开终端，粘贴那一行</h3>
+        <p><b>Windows</b>：右键“开始”按钮 → “终端”。<b>Mac</b>：打开“终端”App。粘贴消息里对应系统的整行，回车。</p>
+        <div class="mock"><div class="term"><div class="bar"><span></span><span></span><span></span></div><span class="p">PS C:\&gt;</span> <code>$env:FUT_INVITE='FUT1.……'; irm '……?a=win' | iex</code><br>正在安装插件并自检……</div></div>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>看到一排 ✓ 就好了</h3>
+        <p>没装 Python 会自动装，弹窗问“是否允许”点<b>是</b>。有 <span class="warn">✗</span> 就截图私聊车主。最后重新打开 Antigravity 聊一句。</p>
+        <div class="mock"><div class="term"><span class="ok">✓</span> 成员名：张三<br><span class="ok">✓</span> 密钥：已保存<br><span class="ok">✓</span> 接口连通<br><span class="ok">✓</span> 定时同步：已注册<br><span class="ok">安装完成！</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>平时怎么看</h2>
+      <p>在 Antigravity 里直接用中文问：</p>
+      <ul>
+        <li><b>“全家用了多少”</b> 或 <b>“谁用得最多”</b>：全车已用、每人占比、什么时候重置</li>
+        <li><b>“看下我这周用了多少”</b>：只看自己这台电脑</li>
+        <li><b>“额度插件正常吗”</b>：自检，有问题会告诉你怎么办</li>
+      </ul>
+      <p style="margin-top:14px">用<b>命令行版</b>（agy）的话，底部会一直挂着一行：</p>
+      <div class="status">Ultra 全车 Claude <b>42%</b> · Gemini 17% ｜ 我 Claude 9% · Gemini 2% ｜ 份额 17%</div>
+      <p class="small" style="margin-top:10px">车主共享的 Google 表格也能看，你只有查看权限。</p>
+    </div>
+    <div class="chat" aria-label="示意：在 Antigravity 里问全家用了多少">
+      <div class="q"><span>全家用了多少</span></div>
+      <div class="a">
+        <p style="font-weight:700;margin-bottom:6px">Claude/GPT：全车已用 42%，3 天后重置</p>
+        <div class="tbl"><table>
+          <thead><tr><th>成员</th><th class="n">Claude</th><th class="n">Gemini</th></tr></thead>
+          <tbody>
+            <tr><td>我</td><td class="n">≈ 9%</td><td class="n">≈ 2%</td></tr>
+            <tr><td>成员 C</td><td class="n warn">≈ 19% ⚠</td><td class="n">≈ 5%</td></tr>
+            <tr><td>成员 B</td><td class="n">≈ 6%</td><td class="n">≈ 4%</td></tr>
+            <tr><td>未归属</td><td class="n">1%</td><td class="n">0%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="small" style="margin-top:8px">示意数字，实际会列出全部成员。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band pale">
+  <div class="wrap">
+    <h2>这些数字是什么意思</h2>
+    <div class="cards">
+      <div class="card"><div class="big">全车已用</div><p>Google 官方给的数字，全家加起来。每周重置一次。</p></div>
+      <div class="card"><div class="big">≈ 每人占比</div><p>按每台电脑的用量估算，大致准确，不是精确账单。</p></div>
+      <div class="card"><div class="big">份额 17%</div><p>100% ÷ 6。超过会标 ⚠，只是提醒，不会限制你用。</p></div>
+      <div class="card"><div class="big">未归属</div><p>没装插件的电脑，或插件没同步期间用掉的部分。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>注意事项</h2>
+    <div class="alert"><b>安装消息里那串 FUT1. 开头的码，等于你的密码。</b>不要转发、不要发群里。泄露或换电脑了，找车主重新生成一份就行，旧的会立刻失效。</div>
+    <ul>
+      <li>只统计 Antigravity。<a href="https://gemini.google.com">Gemini 网页版 / Deep Research</a>、<a href="https://notebooklm.google.com">NotebookLM</a>、<a href="https://colab.research.google.com">Colab</a> 的额度是每人一份，不在全家的池子里，各自去网页看。</li>
+      <li>升级插件：把原来那一行命令再粘贴运行一次。</li>
+      <li>不想用了：私聊车主，教你卸载。</li>
+    </ul>
+    <h2 style="margin-top:32px">常见问题</h2>
+    <details><summary>装完了，表格或“全家用了多少”里没有我</summary><p>先在 Antigravity 里聊一句，等几分钟。还没有的话，问一句“额度插件正常吗”，把结果截图发给车主。</p></details>
+    <details><summary>闪过一个黑色窗口</summary><p>旧版本会这样，已经修好了。重跑一次安装命令升级；还看到的话截图告诉车主。</p></details>
+    <details><summary>公司电脑装不上 / 杀毒软件拦截</summary><p>找车主要安装包，双击里面的“安装.cmd”（Mac 运行 install.sh），粘贴安装消息最后那串 FUT1. 开头的码。</p></details>
+    <details><summary>会不会看到我的聊天内容</summary><p>不会。插件只上传“哪个模型、多少 token、什么时间”，不含任何对话内容。</p></details>
+  </div>
+</section>
+
+<script>
+{
+  const s = document.getElementById('g');
+  const used = 42;
+  const cx = 200, cy = 190, r = 150, a0 = Math.PI, a1 = 0;
+  const pt = (t, rr) => { const a = a0 + (a1 - a0) * t; return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
+  const arc = (t0, t1, rr) => { const [x0, y0] = pt(t0, rr), [x1, y1] = pt(t1, rr); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${rr} ${rr} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+  let ticks = '';
+  for (let i = 0; i <= 10; i++) {
+    const [x0, y0] = pt(i / 10, r - 34), [x1, y1] = pt(i / 10, r - (i % 5 ? 26 : 20));
+    ticks += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#9fb3ff" stroke-width="${i % 5 ? 2 : 3}"/>`;
+  }
+  const [nx, ny] = pt(used / 100, r - 44);
+  s.innerHTML = `
+    <path d="${arc(0, 1, r)}" fill="none" stroke="#2a52e6" stroke-width="26" stroke-linecap="round"/>
+    <path d="${arc(0, used / 100, r)}" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round"/>
+    <path d="${arc(.8, 1, r)}" fill="none" stroke="#ff5a3c" stroke-width="6" stroke-linecap="round" transform="translate(0,0)" opacity=".9"/>
+    ${ticks}
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#ffd166" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="11" fill="#ffd166"/>
+    <text x="${cx}" y="${cy - 52}" text-anchor="middle" fill="#fff" font-size="44" font-weight="800">${used}%</text>
+    <text x="${cx}" y="${cy - 26}" text-anchor="middle" fill="#c7d3ff" font-size="15">全车本周已用</text>
+    <text x="${pt(0, r)[0] + 4}" y="${cy + 24}" text-anchor="middle" fill="#c7d3ff" font-size="13">0</text>
+    <text x="${pt(1, r)[0] - 4}" y="${cy + 24}" text-anchor="middle" fill="#c7d3ff" font-size="13">100%</text>`;
+}
+</script>
+</body>
+</html>
