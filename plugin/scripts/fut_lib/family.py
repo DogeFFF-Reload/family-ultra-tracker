@@ -133,7 +133,8 @@ def family_table(cached: Optional[Dict[str, Any]], me: str, now: float) -> str:
         extra = "，".join(x for x in [
             _reset_in(info.get("resetAt") or 0, now),
             f"5h 已用 {_pct(info.get('five'))}" if info.get("five") is not None else "",
-            "已校准" if info.get("calibrated") else "校准中，每人数值先按原始用量估算",
+            "已校准" if info.get("calibrated") else
+            ("校准中，每人数值先按参考权重估算" if info.get("reference") else "校准中，每人数值先按原始用量估算"),
         ] if x)
         lines.append(f"- {g}：全车已用 {_pct(info.get('used'))}；{extra}")
     lines += ["", "| 成员 | " + " | ".join(groups) + " | 最近同步 |", "|---" * (len(groups) + 2) + "|"]

@@ -529,7 +529,8 @@ function computePanel_(S, now) {
     var fit = FUT_fitGroup(samples);
     // compare like with like: only usage up to the moment of the official reading
     var end = official != null ? latestW.t : now;
-    var split = FUT_splitGroup(names, usage.filter(function (u) { return u.t >= start && u.t < end; }), official, fit);
+    var split = FUT_splitGroup(names, usage.filter(function (u) { return u.t >= start && u.t < end; }), official,
+      FUT_splitFit(fit, g));
     panel.cycleKey[g] = resetAt ? new Date(resetAt).toISOString() : 'none';
     panel.groups[g] = {
       official: official, expired: expired, resetAt: resetAt, start: start, readingAt: latestW ? latestW.t : 0,
@@ -586,7 +587,7 @@ function drawPanel_(p, S) {
       (info.five != null ? ' · 5h 已用 ' + info.five.toFixed(0) + '%' : '');
     var fit = info.fit, calib = fit.status === '已校准'
       ? '已校准' + (FUT_ratioLabel(fit) ? ' · ' + FUT_ratioLabel(fit) : '')
-      : '校准中（样本 ' + fit.n + '/' + fit.need + '）';
+      : '校准中（样本 ' + fit.n + '/' + fit.need + '）' + (FUT_REFERENCE_WEIGHTS[g] ? '，先用参考权重' : '');
     return [g + ' 周额度', used, detail, calib];
   });
   sh.getRange(4, 1, cards.length, 4).setValues(cards);

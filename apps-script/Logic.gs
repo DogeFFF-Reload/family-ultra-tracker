@@ -237,7 +237,8 @@ function FUT_summarizePanel(p) {
     var info = p.groups[g];
     groups[g] = {
       used: r1(info.official), five: r1(info.five), resetAt: info.resetAt || 0, readingAt: info.readingAt || 0,
-      calibrated: !!(info.fit && info.fit.status === '已校准'), unattributed: r1(info.split ? info.split.unattributed : null)
+      calibrated: !!(info.fit && info.fit.status === '已校准'),
+      reference: !!(info.split && info.split.mode === 'calibrated' && !(info.fit && info.fit.weights)), unattributed: r1(info.split ? info.split.unattributed : null)
     };
   });
   return {
@@ -291,6 +292,32 @@ function FUT_fitGroup(samples, opts) {
     defaultWeight: vsum > 0 ? wsum / vsum : 0,
     explained: actual > 0 ? fitted / actual : null,
     status: '已校准'
+  };
+}
+
+/**
+ * Reference weights from the first real calibration: a 6-member Google AI Ultra (20x) family
+ * pool, 2026-12-11, 21 samples, 94% of the official rise explained. Units: % of the weekly
+ * pool per million weighted units (input + 5 x output + 0.1 x cache read). Used only while a
+ * group is still 校准中, instead of splitting by raw tokens; a sheet's own fit always wins.
+ * Gemini is left out: its first fit was noisy (69% explained, zero and outlier weights).
+ */
+var FUT_REFERENCE_WEIGHTS = {
+  'Claude/GPT': {
+    source: '2026-12-11, Ultra 20x family pool, 21 samples, explained 0.94',
+    weights: { 'claude-opus-5-5-high': 7.687, 'claude-opus-5-5-medium': 3.629, 'claude-sonnet-5-5-high': 2.475 }
+  }
+};
+
+/** The fit to split a group with: its own once calibrated, else the reference weights if any. */
+function FUT_splitFit(fit, group) {
+  if (fit && fit.weights) return fit;
+  var ref = FUT_REFERENCE_WEIGHTS[group];
+  if (!ref) return fit;
+  var vals = Object.keys(ref.weights).map(function (m) { return ref.weights[m]; }).sort(function (a, b) { return a - b; });
+  return {
+    n: fit ? fit.n : 0, need: fit ? fit.need : 0, models: Object.keys(ref.weights), weights: ref.weights,
+    defaultWeight: vals[Math.floor(vals.length / 2)], status: '参考权重', reference: true
   };
 }
 
@@ -427,7 +454,7 @@ if (typeof module !== 'undefined') {
     FUT_nnls: FUT_nnls, FUT_usageIndex: FUT_usageIndex, FUT_buildSamples: FUT_buildSamples,
     FUT_fitGroup: FUT_fitGroup, FUT_ratioLabel: FUT_ratioLabel, FUT_cycleStart: FUT_cycleStart,
     FUT_splitGroup: FUT_splitGroup, FUT_formatAgo: FUT_formatAgo, FUT_formatIn: FUT_formatIn,
-    FUT_formatTokens: FUT_formatTokens, FUT_dueAlerts: FUT_dueAlerts, FUT_readingConflicts: FUT_readingConflicts, FUT_summarizePanel: FUT_summarizePanel, FUT_OTHER_QUOTA_LINKS: FUT_OTHER_QUOTA_LINKS,
+    FUT_formatTokens: FUT_formatTokens, FUT_dueAlerts: FUT_dueAlerts, FUT_readingConflicts: FUT_readingConflicts, FUT_summarizePanel: FUT_summarizePanel, FUT_splitFit: FUT_splitFit, FUT_REFERENCE_WEIGHTS: FUT_REFERENCE_WEIGHTS, FUT_OTHER_QUOTA_LINKS: FUT_OTHER_QUOTA_LINKS,
     FUT_renderBootstrap: FUT_renderBootstrap
   };
 }

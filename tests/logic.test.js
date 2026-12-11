@@ -149,3 +149,22 @@ test('formatting helpers', () => {
   assert.strictEqual(L.FUT_formatIn(now + (3 * 24 + 2) * 3600e3, now), '3天2小时后重置');
   assert.strictEqual(L.FUT_formatTokens(3620000), '3.62M');
 });
+
+test('reference weights stand in while Claude/GPT is still calibrating', () => {
+  const uncal = { n: 3, need: 8, models: [], weights: null, status: '校准中' };
+  const ref = L.FUT_splitFit(uncal, 'Claude/GPT');
+  assert.strictEqual(ref.reference, true);
+  assert.ok(ref.weights['claude-opus-5-5-high'] > 3 * ref.weights['claude-sonnet-5-5-high']);
+  const usage = [
+    { member: 'A', model: 'claude-opus-5-5-high', units: 1e6 },
+    { member: 'B', model: 'claude-sonnet-5-5-high', units: 1e6 }
+  ];
+  const s = L.FUT_splitGroup(['A', 'B'], usage, 50, ref);
+  assert.strictEqual(s.mode, 'calibrated');
+  assert.ok(s.rows.A.pct > 3 * s.rows.B.pct, 'same tokens on opus count ~3x sonnet');
+  assert.ok(Math.abs(s.rows.A.pct + s.rows.B.pct + s.unattributed - 50) < 1e-9);
+  // Gemini has no reference: stays raw; a sheet's own fit always wins
+  assert.strictEqual(L.FUT_splitFit(uncal, 'Gemini'), uncal);
+  const own = { weights: { x: 1 }, defaultWeight: 1, models: ['x'], status: '已校准' };
+  assert.strictEqual(L.FUT_splitFit(own, 'Claude/GPT'), own);
+});
