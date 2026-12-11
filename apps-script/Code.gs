@@ -555,12 +555,14 @@ function renderPanel_(force) {
     var S = readSettings_(), now = Date.now();
     var panel = computePanel_(S, now);
     drawPanel_(panel, S);
-    writeCalibration_(panel);
-    archiveCycles_(panel);
-    sendAlerts_(panel, S);
+    // save the plugin's summary first: a failing side job below must not leave it stale
     var props = PropertiesService.getScriptProperties();
     props.setProperty('LAST_RENDER', String(now));
     props.setProperty('SUMMARY', JSON.stringify(FUT_summarizePanel(panel)));
+    [function () { writeCalibration_(panel); }, function () { archiveCycles_(panel); },
+      function () { sendAlerts_(panel, S); }].forEach(function (job) {
+      try { job(); } catch (err) { console.error(err); }
+    });
   } finally {
     lock.releaseLock();
   }
@@ -638,6 +640,11 @@ function drawPanel_(p, S) {
   sh.getRange(r + 1, 1, 1, un.length).setFontWeight('bold');
   sh.getRange(r + 3, 1).setValue('公平份额 = ' + p.fair.toFixed(1) + '%（超过标黄）；条形图满格 = ' + barMax.toFixed(0) +
     '%；最近同步超过 ' + S.staleHours + ' 小时标红。官方读数来源：' + S.readingSource + '。').setFontColor(COLORS.muted);
+  var mailErr = PropertiesService.getScriptProperties().getProperty('MAIL_ERROR');
+  if (mailErr) {
+    sh.getRange(r + 5, 1).setValue('⚠ 提醒邮件发不出去（' + (/permission|权限/i.test(mailErr) ? '没有发邮件的权限' : mailErr) +
+      '）。车主打开菜单“家庭额度面板 → 发送测试通知”，按提示授权一次即可。').setFontColor(COLORS.danger);
+  }
   if (p.conflicts.length) {
     sh.getRange(r + 4, 1).setValue('⚠ 不同成员读到的官方额度对不上（同一周期内反而下降），可能不是同一个额度池：' +
       p.conflicts.slice(0, 3).join('；')).setFontColor(COLORS.danger);
@@ -707,7 +714,8 @@ function sendAlerts_(p, S) {
     fairShare: p.fair, poolWarnPct: S.poolWarnPct, staleHours: S.staleHours, now: p.now
   });
   if (!due.length) return;
-  notify_(S, '家庭额度提醒', due.map(function (a) { return '• ' + a.text; }).join('\n'));
+  // only remember alerts that actually went out, so they are retried once e.g. mail is authorised
+  if (!notify_(S, '家庭额度提醒', due.map(function (a) { return '• ' + a.text; }).join('\n')).delivered) return;
   due.forEach(function (a) { sent[a.id] = p.now; });
   var ids = Object.keys(sent).sort(function (a, b) { return sent[b] - sent[a]; }).slice(0, 400);
   var trimmed = {};
@@ -715,23 +723,43 @@ function sendAlerts_(p, S) {
   props.setProperty('ALERTS_SENT', JSON.stringify(trimmed));
 }
 
+/**
+ * Email the owner and/or POST the webhook. Never throws: a missing mail permission used to abort
+ * the whole refresh. Returns {delivered, errors}; delivered is true when nothing was configured.
+ */
 function notify_(S, title, text) {
   var link = SpreadsheetApp.getActive().getUrl();
+  var props = PropertiesService.getScriptProperties();
+  var tried = 0, ok = 0, errors = [];
   if (S.email) {
-    var to = Session.getEffectiveUser().getEmail();
-    if (to) MailApp.sendEmail(to, title, text + '\n\n面板：' + link);
+    tried++;
+    try {
+      var to = Session.getEffectiveUser().getEmail();
+      if (to) { MailApp.sendEmail(to, title, text + '\n\n面板：' + link); ok++; props.deleteProperty('MAIL_ERROR'); }
+    } catch (err) {
+      errors.push('邮件：' + err.message);
+      props.setProperty('MAIL_ERROR', String(err.message).slice(0, 300));
+    }
   }
   if (S.webhook && /^https:\/\//.test(S.webhook)) {
-    UrlFetchApp.fetch(S.webhook, {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      payload: JSON.stringify({ title: title, text: text, body: text, desp: text, content: title + '\n' + text })
-    });
+    tried++;
+    try {
+      var res = UrlFetchApp.fetch(S.webhook, {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        payload: JSON.stringify({ title: title, text: text, body: text, desp: text, content: title + '\n' + text })
+      });
+      var code = res && res.getResponseCode ? res.getResponseCode() : 200;
+      if (code < 400) ok++; else errors.push('Webhook：HTTP ' + code);
+    } catch (err) {
+      errors.push('Webhook：' + err.message);
+    }
   }
+  return { delivered: tried === 0 || ok > 0, errors: errors };
 }
 
 function testNotify() {
-  notify_(readSettings_(), '家庭额度面板：测试通知', '如果你收到了这条，通知配置正常。');
-  SpreadsheetApp.getUi().alert('已发送（邮件和/或 Webhook）。');
+  var r = notify_(readSettings_(), '家庭额度面板：测试通知', '如果你收到了这条，通知配置正常。');
+  SpreadsheetApp.getUi().alert(r.errors.length ? '有通知没发出去：\n' + r.errors.join('\n') : '已发送（邮件和/或 Webhook）。');
 }
 
 function pruneDetails_() {

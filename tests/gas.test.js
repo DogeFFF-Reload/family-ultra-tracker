@@ -371,3 +371,33 @@ test('owner one-command setup: config endpoint, single-use setup token, auto she
   assert.deepStrictEqual(r3.summary.members.length, 2);
   assert.strictEqual(env.post({ key: 'bad', summary: true }).ok, false, 'summary needs a member key');
 });
+
+test('missing mail permission does not stop the refresh, and alerts retry once mail works', () => {
+  const env = makeEnv();
+  const T0 = Date.UTC(2026, 11, 1);
+  env.ctx.setupSheets();
+  env.prompts.push('王五', 'NO');
+  env.ctx.addMember();
+  const key = lastInvite(env).k;
+  env.setNow(T0);
+  env.post({ key, device_id: 'dev-wang-01', rows: [] });
+  let denied = true;
+  const realSend = env.ctx.MailApp.sendEmail;
+  env.ctx.MailApp.sendEmail = (...a) => {
+    if (denied) throw new Error('You do not have permission to call MailApp.sendEmail. Required permissions: https://www.googleapis.com/auth/script.send_mail');
+    return realSend(...a);
+  };
+  env.setNow(T0 + 30 * 3600e3);          // 王五 is now stale -> an alert is due
+  env.ctx.refreshNow();
+  const summary = JSON.parse(env.props.SUMMARY);
+  assert.strictEqual(summary.at, T0 + 30 * 3600e3, 'summary saved despite the mail error');
+  assert.ok(env.props.MAIL_ERROR, 'mail error remembered');
+  assert.strictEqual(env.mails.length, 0);
+  env.ctx.refreshNow();                  // the panel now tells the owner what to do
+  assert.ok(env.sheets['面板'].cells.some((r) => r && /提醒邮件发不出去（没有发邮件的权限）/.test(String(r[0]))));
+  denied = false;                        // owner grants the permission
+  env.setNow(T0 + 31 * 3600e3);
+  env.ctx.refreshNow();
+  assert.match(env.mails.map((m) => m.body).join('\n'), /王五 的插件已 1 天没有同步/, 'the held-back alert goes out');
+  assert.ok(!env.props.MAIL_ERROR, 'error cleared');
+});
